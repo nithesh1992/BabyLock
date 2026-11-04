@@ -41,7 +41,7 @@ A standard keyboard-lock or screen-cleaner app just turns the display black or l
 
 | Action | Shortcut / Control | Description |
 | :--- | :--- | :--- |
-| **Toggle Lock** | `⌃⌥⌘L` (`Control + Option + Command + L`) | Instantly locks or unlocks keyboard input. |
+| **Toggle Lock** | `⌃⌥⌘L` (`Ctrl + Opt + Cmd + L`) | Instantly locks or unlocks keyboard input. |
 | **Menu Bar Icon** | Status Item | Shows current lock state (smiling baby face / padlock). |
 | **Select Display** | Menu Bar → *Lock keyboard, animate on:* | Selects which monitor renders the fullscreen playground. |
 | **Toggle Sounds** | Menu Bar → *Sounds* | Toggles audio feedback on/off. |
