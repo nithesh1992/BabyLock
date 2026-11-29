@@ -33,8 +33,8 @@ final class AppController {
     @ObservationIgnored private var playgroundPanel: PlaygroundPanel?
     @ObservationIgnored private var playgroundSize: CGSize = .zero
 
-    init(settings: AppSettings = AppSettings()) {
-        self.settings = settings
+    init(settings: AppSettings? = nil) {
+        self.settings = settings ?? AppSettings()
         configureServices()
         refreshDisplays()
         refreshLoginItemStatus()

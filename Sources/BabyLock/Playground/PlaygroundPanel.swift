@@ -2,7 +2,7 @@ import AppKit
 import BabyLockCore
 import SwiftUI
 
-extension RGBColor {
+extension PaletteColor {
     func swiftUIColor(opacity: Double = 1.0) -> Color {
         Color(red: red, green: green, blue: blue, opacity: opacity)
     }

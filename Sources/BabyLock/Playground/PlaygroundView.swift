@@ -242,7 +242,7 @@ struct PlaygroundView: View {
     private func drawBubbleShape(
         _ kind: BubbleShapeKind,
         size radius: CGFloat,
-        color: RGBColor,
+        color: PaletteColor,
         in context: inout GraphicsContext
     ) {
         switch kind {

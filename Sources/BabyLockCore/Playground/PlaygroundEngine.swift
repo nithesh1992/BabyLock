@@ -29,7 +29,7 @@ public struct FloatingItem: Identifiable, Sendable {
     public let angularVelocity: Double
     public let wobblePhase: Double
     public let wobbleAmplitude: CGFloat
-    public let color: RGBColor
+    public let color: PaletteColor
     public var age: TimeInterval
     public let lifetime: TimeInterval
     public let isBig: Bool
@@ -79,7 +79,7 @@ public struct RippleRing: Identifiable, Sendable {
     public let startRadius: CGFloat
     public let endRadius: CGFloat
     public let lineWidth: CGFloat
-    public let color: RGBColor
+    public let color: PaletteColor
     public var age: TimeInterval
     public let lifetime: TimeInterval
 
@@ -108,7 +108,7 @@ public struct SparkleParticle: Identifiable, Sendable {
     public let size: CGFloat
     public var rotation: Double
     public let angularVelocity: Double
-    public let color: RGBColor
+    public let color: PaletteColor
     public let isStar: Bool
     public var age: TimeInterval
     public let lifetime: TimeInterval
@@ -338,7 +338,7 @@ public final class PlaygroundEngine {
                     size: CGFloat.random(in: 7...16),
                     rotation: Double.random(in: 0..<(Double.pi * 2)),
                     angularVelocity: Double.random(in: -4...4),
-                    color: palette.randomElement() ?? RGBColor(hex: 0xFFFFFF),
+                    color: palette.randomElement() ?? PaletteColor(hex: 0xFFFFFF),
                     isStar: Bool.random(),
                     age: 0,
                     lifetime: TimeInterval.random(in: 0.55...1.05)
@@ -361,7 +361,7 @@ public final class PlaygroundEngine {
         reducedMotion: Bool
     ) {
         let palette = theme.particlePalette
-        let primaryColor = palette.randomElement() ?? RGBColor(hex: 0xFFFFFF)
+        let primaryColor = palette.randomElement() ?? PaletteColor(hex: 0xFFFFFF)
         let visual = makeVisual(for: character, mode: mode)
         let size = CGFloat.random(in: 145...240)
 
@@ -444,7 +444,7 @@ public final class PlaygroundEngine {
         let x = CGFloat.random(in: margin...max(margin, bounds.width - margin))
         let y = bounds.height + 40
         let palette = theme.particlePalette
-        let color = palette.randomElement() ?? RGBColor(hex: 0xFFFFFF)
+        let color = palette.randomElement() ?? PaletteColor(hex: 0xFFFFFF)
 
         let visual: FloatingVisual
         switch mode {
