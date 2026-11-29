@@ -1,38 +1,60 @@
 import AppKit
 
-/// All BabyLock artwork, drawn in code so there are no image assets to manage.
-enum Art {
-    private static func rgb(_ hex: UInt32, _ a: CGFloat = 1) -> NSColor {
-        NSColor(srgbRed: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255,
-                blue: CGFloat(hex & 0xFF) / 255, alpha: a)
+/// All BabyLock artwork, drawn procedurally in CoreGraphics so there are no image assets to manage.
+public enum Art {
+    private static func rgb(_ hex: UInt32, _ alpha: CGFloat = 1) -> NSColor {
+        NSColor(
+            srgbRed: CGFloat((hex >> 16) & 0xFF) / 255,
+            green: CGFloat((hex >> 8) & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255,
+            alpha: alpha
+        )
     }
 
     private static func circle(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) -> NSBezierPath {
         NSBezierPath(ovalIn: NSRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
     }
 
-    private static func p(_ x: CGFloat, _ y: CGFloat) -> NSPoint { NSPoint(x: x, y: y) }
+    private static func p(_ x: CGFloat, _ y: CGFloat) -> NSPoint {
+        NSPoint(x: x, y: y)
+    }
 
     /// A bow centred at (x, y): two rounded loops and a knot.
     private static func bow(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> NSBezierPath {
-        let b = NSBezierPath()
-        for s: CGFloat in [-1, 1] {
-            b.move(to: p(x, y))
-            b.curve(to: p(x + s * w, y + h * 0.45), controlPoint1: p(x + s * w * 0.3, y + h * 0.55), controlPoint2: p(x + s * w * 0.8, y + h * 0.75))
-            b.curve(to: p(x + s * w, y - h * 0.45), controlPoint1: p(x + s * w * 1.15, y + h * 0.2), controlPoint2: p(x + s * w * 1.15, y - h * 0.2))
-            b.curve(to: p(x, y), controlPoint1: p(x + s * w * 0.8, y - h * 0.75), controlPoint2: p(x + s * w * 0.3, y - h * 0.55))
-            b.close()
+        let path = NSBezierPath()
+        for sign: CGFloat in [-1, 1] {
+            path.move(to: p(x, y))
+            path.curve(
+                to: p(x + sign * w, y + h * 0.45),
+                controlPoint1: p(x + sign * w * 0.3, y + h * 0.55),
+                controlPoint2: p(x + sign * w * 0.8, y + h * 0.75)
+            )
+            path.curve(
+                to: p(x + sign * w, y - h * 0.45),
+                controlPoint1: p(x + sign * w * 1.15, y + h * 0.2),
+                controlPoint2: p(x + sign * w * 1.15, y - h * 0.2)
+            )
+            path.curve(
+                to: p(x, y),
+                controlPoint1: p(x + sign * w * 0.8, y - h * 0.75),
+                controlPoint2: p(x + sign * w * 0.3, y - h * 0.55)
+            )
+            path.close()
         }
-        return b
+        return path
     }
 
     /// 18pt template image for the menu bar: a little girl's face with a bow, plus a padlock while locked.
-    static func menuBaby(locked: Bool) -> NSImage {
+    public static func menuBaby(locked: Bool) -> NSImage {
         let img = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+            NSGraphicsContext.saveGraphicsState()
+            defer { NSGraphicsContext.restoreGraphicsState() }
+
             NSColor.black.set()
             let head = circle(9, 7.4, 6.4)
             head.lineWidth = 1.5
             head.stroke()
+
             // Side-swept fringe.
             let fringe = NSBezierPath()
             fringe.move(to: p(3.4, 10))
@@ -40,19 +62,24 @@ enum Art {
             fringe.lineWidth = 1.2
             fringe.lineCapStyle = .round
             fringe.stroke()
+
             // Bow on top, on a cleared patch so it reads cleanly.
             NSGraphicsContext.current?.compositingOperation = .clear
             bow(12.4, 14.4, 3.4, 4.4).fill()
             NSGraphicsContext.current?.compositingOperation = .sourceOver
             bow(12.4, 14.4, 2.8, 3.4).fill()
+
             circle(6.6, 7.8, 1).fill()
             circle(11.4, 7.8, 1).fill()
+
             let smile = NSBezierPath()
             smile.move(to: p(6.9, 5.4))
             smile.appendArc(withCenter: p(9, 5.4), radius: 2.1, startAngle: 180, endAngle: 0, clockwise: false)
             smile.close()
             smile.fill()
+
             guard locked else { return true }
+
             // Punch a round hole in the face (clear of the eye), then draw a small padlock in it.
             NSGraphicsContext.current?.compositingOperation = .clear
             circle(14.8, 3.6, 4.4).fill()
@@ -70,28 +97,54 @@ enum Art {
         return img
     }
 
+    /// Renders the procedural BabyLock app icon into an `NSImage` for in-app SwiftUI surfaces.
+    public static func appIconImage(size: CGFloat = 128) -> NSImage {
+        let image = NSImage(size: NSSize(width: size, height: size), flipped: false) { _ in
+            drawAppIcon(size: size)
+            return true
+        }
+        image.isTemplate = false
+        return image
+    }
+
     /// The app icon, drawn into the current context at `size` points (designed on a 1024 grid).
-    static func drawAppIcon(size: CGFloat) {
-        let t = NSAffineTransform()
-        t.scale(by: size / 1024)
-        t.concat()
+    public static func drawAppIcon(size: CGFloat) {
+        guard let context = NSGraphicsContext.current else { return }
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+
+        let scale = NSAffineTransform()
+        scale.scale(by: size / 1024)
+        scale.concat()
 
         // Squircle tile with the playground's indigo → pink gradient.
         let tile = NSBezierPath(roundedRect: NSRect(x: 100, y: 100, width: 824, height: 824), xRadius: 185, yRadius: 185)
-        NSGradient(colors: [rgb(0xFF7AB6), rgb(0x9B5CF6), rgb(0x5B5BF0)])!.draw(in: tile, angle: 70)
+        if let gradient = NSGradient(colors: [rgb(0xFF7AB6), rgb(0x9B5CF6), rgb(0x5B5BF0)]) {
+            gradient.draw(in: tile, angle: 70)
+        } else {
+            rgb(0x9B5CF6).setFill()
+            tile.fill()
+        }
 
         // Confetti: the animation she sees.
         NSGraphicsContext.saveGraphicsState()
         tile.addClip()
-        for (x, y, r, c) in [(200, 820, 22, 0xFFE066), (820, 830, 16, 0x7CF0C8), (860, 620, 12, 0xFFFFFF),
-                             (170, 600, 14, 0x7CF0C8), (300, 880, 10, 0xFFFFFF), (180, 340, 12, 0xFFE066),
-                             (250, 200, 16, 0xFFFFFF), (870, 450, 10, 0xFFE066)] as [(CGFloat, CGFloat, CGFloat, UInt32)] {
-            rgb(c, 0.9).setFill()
+        let confetti: [(CGFloat, CGFloat, CGFloat, UInt32)] = [
+            (200, 820, 22, 0xFFE066), (820, 830, 16, 0x7CF0C8), (860, 620, 12, 0xFFFFFF),
+            (170, 600, 14, 0x7CF0C8), (300, 880, 10, 0xFFFFFF), (180, 340, 12, 0xFFE066),
+            (250, 200, 16, 0xFFFFFF), (870, 450, 10, 0xFFE066)
+        ]
+        for (x, y, r, colorHex) in confetti {
+            rgb(colorHex, 0.9).setFill()
             circle(x, y, r).fill()
         }
         NSGraphicsContext.restoreGraphicsState()
 
-        let skin = rgb(0xFFD7B5), hair = rgb(0x1F1A1E), sheen = rgb(0x463B44), pink = rgb(0xFF5C93)
+        let skin = rgb(0xFFD7B5)
+        let hair = rgb(0x1F1A1E)
+        let sheen = rgb(0x463B44)
+        let pink = rgb(0xFF5C93)
+
         let shadow = NSShadow()
         shadow.shadowColor = rgb(0x2A1060, 0.35)
         shadow.shadowOffset = NSSize(width: 0, height: -14)
@@ -101,20 +154,28 @@ enum Art {
         func curl(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, flip: Bool = false) {
             hair.setFill()
             circle(x, y, r).fill()
-            let s = NSBezierPath()
-            s.appendArc(withCenter: p(x, y), radius: r * 0.55, startAngle: flip ? 340 : 200,
-                        endAngle: flip ? 100 : 80, clockwise: !flip)
-            s.lineWidth = r * 0.12
-            s.lineCapStyle = .round
+            let arc = NSBezierPath()
+            arc.appendArc(
+                withCenter: p(x, y),
+                radius: r * 0.55,
+                startAngle: flip ? 340 : 200,
+                endAngle: flip ? 100 : 80,
+                clockwise: !flip
+            )
+            arc.lineWidth = r * 0.12
+            arc.lineCapStyle = .round
             sheen.setStroke()
-            s.stroke()
+            arc.stroke()
         }
+
         // Side curls cascading to the shoulders, left side; mirrored for the right.
-        let sideCurls: [(CGFloat, CGFloat, CGFloat)] = [(262, 540, 62), (236, 455, 62), (232, 370, 60),
-                                                        (250, 290, 56), (300, 232, 50)]
+        let sideCurls: [(CGFloat, CGFloat, CGFloat)] = [
+            (262, 540, 62), (236, 455, 62), (232, 370, 60),
+            (250, 290, 56), (300, 232, 50)
+        ]
 
         // Long hair behind the face, shadowed as one shape.
-        let cg = NSGraphicsContext.current!.cgContext
+        let cg = context.cgContext
         NSGraphicsContext.saveGraphicsState()
         shadow.set()
         cg.beginTransparencyLayer(auxiliaryInfo: nil)
@@ -140,8 +201,10 @@ enum Art {
         // Curly fringe over the forehead, clipped to the head.
         NSGraphicsContext.saveGraphicsState()
         circle(512, 470, 232).addClip()
-        let fringe: [(CGFloat, CGFloat, CGFloat)] = [(295, 560, 50), (372, 608, 48), (455, 632, 46),
-                                                     (540, 636, 46), (622, 620, 48), (695, 584, 50), (748, 528, 48)]
+        let fringe: [(CGFloat, CGFloat, CGFloat)] = [
+            (295, 560, 50), (372, 608, 48), (455, 632, 46),
+            (540, 636, 46), (622, 620, 48), (695, 584, 50), (748, 528, 48)
+        ]
         hair.setFill()
         let crown = NSBezierPath()
         crown.move(to: p(260, 500))
@@ -151,7 +214,9 @@ enum Art {
         crown.line(to: p(260, 760))
         crown.close()
         crown.fill()
-        for (i, (x, y, r)) in fringe.enumerated() { curl(x, y, r, flip: i >= fringe.count / 2) }
+        for (i, (x, y, r)) in fringe.enumerated() {
+            curl(x, y, r, flip: i >= fringe.count / 2)
+        }
         NSGraphicsContext.restoreGraphicsState()
 
         // Pink bow clipped in at the side.
@@ -208,6 +273,7 @@ enum Art {
         NSColor.white.setFill()
         circle(756, 252, 108).fill()
         NSGraphicsContext.restoreGraphicsState()
+
         let lockColor = rgb(0x5B5BF0)
         lockColor.setFill()
         NSBezierPath(roundedRect: NSRect(x: 701, y: 186, width: 110, height: 88), xRadius: 18, yRadius: 18).fill()

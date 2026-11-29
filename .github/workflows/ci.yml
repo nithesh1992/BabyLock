@@ -1,0 +1,24 @@
+name: macOS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Swift toolchain
+        run: swift --version
+
+      - name: Run unit tests
+        run: swift test
+
+      - name: Build app bundle
+        run: ./build.sh --no-install
+
+      - name: Verify app bundle signature
+        run: codesign --verify --deep --strict --verbose=2 build/BabyLock.app
